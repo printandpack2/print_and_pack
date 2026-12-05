@@ -116,6 +116,20 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--violet);
 .prev span{display:inline-block;background:var(--violet-soft);border-radius:999px;padding:0 12px;font-size:.85rem;margin:4px 0 0 6px}
 pre.ex{background:var(--paper);border-radius:12px;padding:12px 16px;font:inherit;font-size:.92rem;white-space:pre-wrap;margin-top:6px}
 
+/* ---- offers / orders ---- */
+.check{max-height:190px;overflow:auto;border:1.5px solid var(--line);border-radius:12px;padding:6px 14px;margin-top:8px;background:#fff}
+.check label{display:flex;gap:10px;align-items:center;font-weight:400;margin:0;padding:5px 0;cursor:pointer}
+.check input{width:auto;accent-color:var(--violet)}
+.nb{background:var(--sun);color:var(--ink);border-radius:999px;padding:0 8px;margin-inline-start:8px;font-size:.8rem;font-weight:900}
+.ord{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.ord.new{border-color:var(--violet);background:#fbf9ff}
+.ord .top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:700}
+.ord .top small{color:var(--ink-soft);font-weight:400}
+.ord pre{white-space:pre-wrap;font:inherit;font-size:.93rem;margin:8px 0}
+.ord .tot{font-weight:900;color:var(--violet)}
+.ord .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ord a.wa{background:var(--wa);color:#fff;border-radius:999px;padding:6px 16px;font-weight:700;font-size:.88rem;text-decoration:none}
+
 /* ---- toast ---- */
 .toast{
   position:fixed;inset-inline:16px;bottom:20px;margin-inline:auto;width:max-content;max-width:calc(100% - 32px);
@@ -163,6 +177,8 @@ pre.ex{background:var(--paper);border-radius:12px;padding:12px 16px;font:inherit
       <button class="tab" role="tab" data-tab="add" aria-selected="true" id="tabAdd">إضافة منتج</button>
       <button class="tab" role="tab" data-tab="list" aria-selected="false">المنتجات (<span id="count">0</span>)</button>
       <button class="tab" role="tab" data-tab="cats" aria-selected="false">التصنيفات</button>
+      <button class="tab" role="tab" data-tab="offers" aria-selected="false">العروض (<span id="ocount">0</span>)</button>
+      <button class="tab" role="tab" data-tab="orders" aria-selected="false">الطلبات<span class="nb" id="ncount" hidden>0</span></button>
     </div>
 
     <!-- إضافة / تعديل -->
@@ -242,6 +258,60 @@ pre.ex{background:var(--paper);border-radius:12px;padding:12px 16px;font:inherit
       </div>
       <p class="err-msg" id="catErr" role="alert"></p>
     </div>
+
+    <!-- العروض -->
+    <div class="panel" id="p-offers" hidden>
+      <h2 id="offerFormTitle">إضافة عرض جديد</h2>
+      <p class="hint" style="margin:-8px 0 18px">كل الحقول عدا العنوان اختيارية، وما تتركه فارغًا لا يظهر في الموقع. وإذا لم يوجد أي عرض فلا يظهر قسم العروض أصلًا.</p>
+      <form id="offerForm">
+        <div class="field">
+          <label for="otitle">عنوان العرض</label>
+          <input type="text" id="otitle" maxlength="120" required>
+        </div>
+        <div class="field">
+          <label for="otext">تفاصيل العرض</label>
+          <textarea id="otext" maxlength="1500"></textarea>
+        </div>
+        <div class="field">
+          <label for="oprice">سعر العرض</label>
+          <div class="price-row">
+            <input type="number" id="oprice" inputmode="decimal" min="0" step="any" placeholder="500" style="max-width:200px">
+            <span id="ocur"></span>
+          </div>
+          <p class="hint">إن كتبت سعرًا يظهر على العرض زر «أضف إلى السلة»، وإلا يظهر زر «اسأل عن العرض» فقط.</p>
+        </div>
+        <div class="field">
+          <label for="ofilter">المنتجات المشمولة بالعرض</label>
+          <input type="text" id="ofilter" placeholder="ابحث عن منتج لتحديده…">
+          <div class="check" id="ochecks"></div>
+        </div>
+        <div class="field">
+          <label>صور العرض</label>
+          <label class="drop" for="ofiles">
+            <b>اضغط لاختيار الصور</b>
+            <small>تُصغَّر تلقائيًا قبل الرفع</small>
+          </label>
+          <input type="file" id="ofiles" accept="image/*" multiple hidden>
+          <div class="thumbs" id="othumbs"></div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn" id="osave" type="submit">نشر العرض</button>
+          <button class="btn ghost" id="ocancel" type="button" hidden>إلغاء التعديل</button>
+        </div>
+        <p class="err-msg" id="oErr" role="alert"></p>
+      </form>
+      <h2 style="margin-top:34px">العروض الحالية</h2>
+      <div id="oitems"></div>
+    </div>
+
+    <!-- الطلبات -->
+    <div class="panel" id="p-orders" hidden>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px">
+        <h2 style="margin:0">الطلبات</h2>
+        <button class="btn ghost sm" id="refreshOrders" type="button">تحديث</button>
+      </div>
+      <div id="orders"><p class="empty">جارٍ التحميل…</p></div>
+    </div>
   </div>
 </section>
 
@@ -252,7 +322,7 @@ pre.ex{background:var(--paper);border-radius:12px;padding:12px 16px;font:inherit
    الإعدادات
    ========================================================= */
 const CONFIG = {
-  apiUrl: "https://script.google.com/macros/s/AKfycbxkvgKLLZaeyV5SqW2JgZumvXKzVltwXyEalASy_2NpetZMKgR9b2-0Tpct0FjzeoEq/exec",              // رابط Google Apps Script المنتهي بـ /exec
+  apiUrl: "",              // رابط Google Apps Script المنتهي بـ /exec
   currency: "ل.س.ج",       // العملة التي تُضاف بعد الرقم
   maxSide: 1000,           // أطول ضلع للصورة بعد التصغير (بكسل)
   quality: 0.82,           // جودة JPEG
@@ -321,11 +391,14 @@ let products = [];
 let catText = "";
 let editing = null;          // المنتج الجاري تعديله
 let imgs = [];               // [{url} | {blob, preview}]
+let offers = [], oEditing = null, oimgs = [], oSel = new Set(), orders = [];
 
 function setData(j){
   products = j.products || [];
   catText = j.categories || "";
+  offers = j.offers || [];
   $("count").textContent = products.length;
+  $("ocount").textContent = offers.length;
 }
 
 /* =========================================================
@@ -335,7 +408,9 @@ function showApp(){
   $("loginView").hidden = true; $("appView").hidden = false;
   $("cur").textContent = CONFIG.currency;
   $("catText").value = catText;
+  $("ocur").textContent = CONFIG.currency;
   renderCatSelects(); renderPreview(); renderList(); renderThumbs();
+  resetOffer(); renderOfferList(); loadOrders(true);
 }
 async function tryLogin(pw, silent){
   PW = pw;
@@ -358,7 +433,8 @@ if(PW) tryLogin(PW, true);
    ========================================================= */
 document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click", ()=>{
   document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected", String(x===t)));
-  ["add","list","cats"].forEach(k=>$("p-"+k).hidden = k!==t.dataset.tab);
+  ["add","list","cats","offers","orders"].forEach(k=>$("p-"+k).hidden = k!==t.dataset.tab);
+  if(t.dataset.tab==="orders") loadOrders();
 }));
 function openTab(k){ document.querySelector('.tab[data-tab="'+k+'"]').click(); }
 
@@ -420,33 +496,47 @@ const blobToB64 = b => new Promise((res,rej)=>{
   r.readAsDataURL(b);
 });
 
-$("files").addEventListener("change", async e=>{
-  const files = [...e.target.files]; e.target.value = "";
-  $("formErr").textContent = "";
+async function addFiles(files, list, rerender, errEl){
+  errEl.textContent = "";
   for(const f of files){
-    if(imgs.length >= CONFIG.maxImages){ toast("الحد الأقصى "+CONFIG.maxImages+" صور", true); break; }
+    if(list.length >= CONFIG.maxImages){ toast("الحد الأقصى "+CONFIG.maxImages+" صور", true); break; }
     try{
       const blob = await compress(f);
-      imgs.push({blob, preview: URL.createObjectURL(blob)});
-      renderThumbs();
+      list.push({blob, preview: URL.createObjectURL(blob)});
+      rerender();
     }catch(err){ toast(err.message, true); }
   }
-});
-
-function renderThumbs(){
-  const box = $("thumbs"); box.replaceChildren();
-  imgs.forEach((it,i)=>{
+}
+function drawThumbs(box, list, rerender){
+  box.replaceChildren();
+  list.forEach((it,i)=>{
     const th = el("div","th");
     const im = new Image(); im.alt=""; im.src = it.preview || thumbUrl(it.url, 300);
     th.appendChild(im);
     if(i===0) th.appendChild(el("span","tag","رئيسية"));
     const ctl = el("div","ctl");
-    if(i>0){ const b=el("button",null,"رئيسية"); b.type="button"; b.onclick=()=>{ imgs.unshift(imgs.splice(i,1)[0]); renderThumbs(); }; ctl.appendChild(b); }
+    if(i>0){ const b=el("button",null,"رئيسية"); b.type="button"; b.onclick=()=>{ list.unshift(list.splice(i,1)[0]); rerender(); }; ctl.appendChild(b); }
     const rm = el("button","rm","حذف"); rm.type="button";
-    rm.onclick=()=>{ const x=imgs.splice(i,1)[0]; if(x.preview) URL.revokeObjectURL(x.preview); renderThumbs(); };
+    rm.onclick=()=>{ const x=list.splice(i,1)[0]; if(x.preview) URL.revokeObjectURL(x.preview); rerender(); };
     ctl.appendChild(rm);
     th.appendChild(ctl); box.appendChild(th);
   });
+}
+function renderThumbs(){ drawThumbs($("thumbs"), imgs, renderThumbs); }
+function renderOThumbs(){ drawThumbs($("othumbs"), oimgs, renderOThumbs); }
+$("files").addEventListener("change", e=>{ const f=[...e.target.files]; e.target.value=""; addFiles(f, imgs, renderThumbs, $("formErr")); });
+$("ofiles").addEventListener("change", e=>{ const f=[...e.target.files]; e.target.value=""; addFiles(f, oimgs, renderOThumbs, $("oErr")); });
+
+/* يرفع الصور الجديدة ويعيد روابط كل الصور بالترتيب */
+async function uploadList(list, btn){
+  const urls = []; let n = 0; const total = list.filter(i=>i.blob).length;
+  for(const it of list){
+    if(it.url){ urls.push(it.url); continue; }
+    n++; btn.textContent = `رفع الصورة ${n} من ${total}…`;
+    const r = await api("uploadImage", {mime:"image/jpeg", data: await blobToB64(it.blob)});
+    it.url = r.url; urls.push(r.url);
+  }
+  return urls;
 }
 
 /* =========================================================
@@ -475,15 +565,7 @@ $("prodForm").addEventListener("submit", async e=>{
 
   const btn = $("saveBtn"); btn.disabled = true;
   try{
-    const urls = [];
-    let n = 0; const total = imgs.filter(i=>i.blob).length;
-    for(const it of imgs){
-      if(it.url){ urls.push(it.url); continue; }
-      n++; btn.textContent = `رفع الصورة ${n} من ${total}…`;
-      const data = await blobToB64(it.blob);
-      const r = await api("uploadImage", {mime:"image/jpeg", data});
-      it.url = r.url; urls.push(r.url);
-    }
+    const urls = await uploadList(imgs, btn);
     btn.textContent = "جارٍ الحفظ…";
     const pv = String($("price").value).trim();
     const j = await api("saveProduct", {
@@ -577,6 +659,128 @@ $("importCats").onclick = ()=>{
   $("catText").value = (cur ? cur+"\n" : "") + lines.join("\n");
   renderPreview(); toast("أُضيفت التصنيفات. اضغط حفظ.");
 };
+
+/* =========================================================
+   العروض
+   ========================================================= */
+function renderOfferChecks(){
+  const box = $("ochecks"); box.replaceChildren();
+  const q = normKey($("ofilter").value);
+  const list = products.filter(p=>!q || normKey(p.name).includes(q));
+  if(!list.length){ box.appendChild(el("p","hint","لا توجد منتجات.")); return; }
+  list.forEach(p=>{
+    const lb = el("label");
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = oSel.has(p.id);
+    cb.onchange = ()=>{ if(cb.checked) oSel.add(p.id); else oSel.delete(p.id); };
+    lb.append(cb, document.createTextNode(p.name));
+    box.appendChild(lb);
+  });
+}
+$("ofilter").addEventListener("input", renderOfferChecks);
+
+function resetOffer(){
+  oEditing = null; oimgs.forEach(i=>i.preview&&URL.revokeObjectURL(i.preview)); oimgs = []; oSel = new Set();
+  $("offerForm").reset(); $("offerFormTitle").textContent = "إضافة عرض جديد";
+  $("osave").textContent = "نشر العرض"; $("ocancel").hidden = true; $("oErr").textContent = "";
+  renderOfferChecks(); renderOThumbs();
+}
+$("ocancel").onclick = resetOffer;
+
+$("offerForm").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const err = $("oErr"); err.textContent = "";
+  const title = clean($("otitle").value);
+  if(!title){ err.textContent = "عنوان العرض مطلوب."; return; }
+  const btn = $("osave"); btn.disabled = true;
+  try{
+    const urls = await uploadList(oimgs, btn);
+    btn.textContent = "جارٍ الحفظ…";
+    const pv = String($("oprice").value).trim();
+    const j = await api("saveOffer", {
+      id: oEditing ? oEditing.id : "", title, text: $("otext").value,
+      price: pv ? pv + " " + CONFIG.currency : "", products: [...oSel], images: urls
+    });
+    const was = !!oEditing;
+    offers = j.offers || []; $("ocount").textContent = offers.length;
+    resetOffer(); renderOfferList(); toast(was ? "تم حفظ العرض" : "تم نشر العرض");
+  }catch(ex){ err.textContent = ex.message; }
+  finally{ btn.disabled = false; btn.textContent = oEditing ? "حفظ التعديلات" : "نشر العرض"; }
+});
+
+function renderOfferList(){
+  const box = $("oitems"); box.replaceChildren();
+  if(!offers.length){ box.appendChild(el("p","empty","لا توجد عروض بعد.")); return; }
+  offers.forEach(o=>{
+    const row = el("div","item");
+    if(o.images && o.images.length){ const im = new Image(); im.alt=""; im.loading="lazy"; im.src = thumbUrl(o.images[0],160); row.appendChild(im); }
+    else row.appendChild(el("div","ph"));
+    const info = el("div","info");
+    info.append(el("b",null,o.title), el("small",null,[o.price, o.products.length ? o.products.length+" منتجات" : ""].filter(Boolean).join(" · ")));
+    const btns = el("div","btns");
+    const ed = el("button","btn ghost sm","تعديل"); ed.type="button"; ed.onclick = ()=>startOfferEdit(o);
+    const del = el("button","btn danger sm","حذف"); del.type="button";
+    del.onclick = async ()=>{
+      if(!confirm("حذف العرض «"+o.title+"» مع صوره؟")) return;
+      del.disabled = true;
+      try{ const j = await api("deleteOffer",{id:o.id}); offers = j.offers||[]; $("ocount").textContent = offers.length; renderOfferList(); toast("تم الحذف"); }
+      catch(ex){ toast(ex.message,true); del.disabled = false; }
+    };
+    btns.append(ed,del); row.append(info,btns); box.appendChild(row);
+  });
+}
+function startOfferEdit(o){
+  resetOffer(); oEditing = o;
+  $("offerFormTitle").textContent = "تعديل: " + o.title;
+  $("osave").textContent = "حفظ التعديلات"; $("ocancel").hidden = false;
+  $("otitle").value = o.title; $("otext").value = o.text;
+  $("oprice").value = priceNumber(o.price);
+  oSel = new Set(o.products);
+  oimgs = (o.images||[]).map(u=>({url:u}));
+  renderOfferChecks(); renderOThumbs(); openTab("offers"); window.scrollTo(0,0);
+}
+
+/* =========================================================
+   الطلبات
+   ========================================================= */
+async function loadOrders(silent){
+  try{
+    const j = await api("listOrders");
+    orders = j.orders || []; renderOrders();
+  }catch(ex){
+    if(!silent) $("orders").replaceChildren(el("p","empty",ex.message));
+  }
+}
+function renderOrders(){
+  const box = $("orders"); box.replaceChildren();
+  const fresh = orders.filter(o=>o.status !== "تم").length;
+  $("ncount").textContent = fresh; $("ncount").hidden = !fresh;
+  if(!orders.length){ box.appendChild(el("p","empty","لا توجد طلبات بعد.")); return; }
+  orders.forEach(o=>{
+    const d = el("div","ord" + (o.status === "تم" ? "" : " new"));
+    const top = el("div","top");
+    top.append(el("span",null,"#"+o.id), el("small",null,o.time + (o.status === "تم" ? " · تم التواصل" : " · جديد")));
+    const pre = el("pre",null,o.items);
+    d.append(top, pre);
+    if(o.total) d.appendChild(el("div","tot","المجموع: "+o.total));
+    const acts = el("div","acts");
+    const wa = el("a","wa"); wa.href = "https://wa.me/"+o.phone; wa.target="_blank"; wa.rel="noopener";
+    wa.append("تواصل على واتساب ", el("bdi",null,"+"+o.phone));
+    const st = el("button","btn ghost sm", o.status === "تم" ? "إعادته إلى «جديد»" : "تم التواصل"); st.type="button";
+    st.onclick = async ()=>{
+      st.disabled = true;
+      try{ const j = await api("setOrderStatus",{id:o.id, status:o.status==="تم"?"جديد":"تم"}); orders = j.orders||[]; renderOrders(); }
+      catch(ex){ toast(ex.message,true); st.disabled = false; }
+    };
+    const del = el("button","btn danger sm","حذف"); del.type="button";
+    del.onclick = async ()=>{
+      if(!confirm("حذف الطلب #"+o.id+" نهائيًا؟")) return;
+      try{ const j = await api("deleteOrder",{id:o.id}); orders = j.orders||[]; renderOrders(); }
+      catch(ex){ toast(ex.message,true); }
+    };
+    acts.append(wa, st, del); d.appendChild(acts); box.appendChild(d);
+  });
+}
+$("refreshOrders").onclick = ()=>loadOrders();
 </script>
 </body>
 </html>
